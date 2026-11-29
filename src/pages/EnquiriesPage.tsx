@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icons';
 import { Alert, EmptyState, Modal, PageHeader, Person, Spinner, StatCard, formatDate, timeAgo } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { ConfirmDelete } from '../components/ConfirmDelete';
 import { ENQUIRY_META, ENQUIRY_STAGES, enquiryStatus } from '../lib/status';
 import { enquiriesApi } from '../services/platformApi';
 import type { Enquiry, EnquiryStatus } from '../types';
@@ -30,6 +31,7 @@ export function EnquiriesPage() {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<Enquiry | null>(null);
 
   async function load() {
     setLoading(true);
@@ -197,9 +199,16 @@ export function EnquiriesPage() {
                       </td>
                       <td data-label="Received" className="nowrap muted small" title={formatDate(e.createdAtUtc, true)}>{timeAgo(e.createdAtUtc)}</td>
                       <td className="actions">
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={(ev) => { ev.stopPropagation(); openLead(e); }}>
-                          Open
-                        </button>
+                        <div className="row-end" style={{ flexWrap: 'nowrap' }}>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={(ev) => { ev.stopPropagation(); openLead(e); }}>
+                            Open
+                          </button>
+                          {canEdit && (
+                            <button type="button" className="icon-btn sm danger" onClick={(ev) => { ev.stopPropagation(); setToDelete(e); }} title="Delete enquiry" aria-label={`Delete enquiry from ${e.fullName}`}>
+                              <Icon.Trash size={15} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -292,9 +301,33 @@ export function EnquiriesPage() {
               />
               <span className="hint">Only the team can see these notes.</span>
             </div>
+
+            {canEdit && (
+              <button type="button" className="btn btn-danger-soft btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setToDelete(selected)}>
+                <Icon.Trash size={15} /> Delete this enquiry
+              </button>
+            )}
           </div>
         )}
       </Modal>
+
+      <ConfirmDelete
+        open={!!toDelete}
+        title={`Delete the enquiry from ${toDelete?.fullName ?? ''}?`}
+        confirmLabel="Delete enquiry"
+        onClose={() => setToDelete(null)}
+        onConfirm={async () => {
+          const e = toDelete!;
+          await enquiriesApi.remove(e.id);
+          setEnquiries((list) => list.filter((x) => x.id !== e.id));
+          if (selected?.id === e.id) closeLead();
+          setToast(`Enquiry from ${e.fullName} deleted.`);
+        }}
+      >
+        {toDelete && <Person name={toDelete.fullName} sub={`${toDelete.email} · ${toDelete.phone}`} />}
+        <p style={{ marginTop: 12 }}>The enquiry and its notes are deleted for good. Use this for spam or duplicates.</p>
+        {toDelete?.convertedUserId && <p>The student account already made from it is <strong>not</strong> deleted — remove it from Students if needed.</p>}
+      </ConfirmDelete>
     </div>
   );
 }

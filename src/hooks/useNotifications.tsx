@@ -74,6 +74,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         if (!n.isRead) setUnreadCount((c) => c + 1);
       },
       onUnreadCount: setUnreadCount,
+      onRemoved: (ids, count) => {
+        ids.forEach((id) => emit({ kind: 'removed', id }));
+        setUnreadCount(count);
+      },
       onConnected: () => {
         void refresh();
         listeners.current.forEach((l) => l({ kind: 'resync' }));

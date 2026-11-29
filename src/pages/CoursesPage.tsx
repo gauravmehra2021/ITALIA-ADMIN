@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icons';
 import { Alert, EmptyState, PageHeader, Spinner, StatCard } from '../components/ui';
+import { ConfirmDelete } from '../components/ConfirmDelete';
 import { coursesApi } from '../services/platformApi';
 import { mediaUrl } from '../services/api';
 import { CourseForm, CATEGORIES } from '../components/builder/CourseForm';
@@ -26,6 +27,8 @@ export function CoursesPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('All');
   const [search, setSearch] = useState('');
+  const [toDelete, setToDelete] = useState<Course | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -85,6 +88,7 @@ export function CoursesPage() {
         )}
       />
 
+      {toast && <Alert tone="success" onClose={() => setToast(null)}>{toast}</Alert>}
       {error && <Alert tone="error" onClose={() => setError(null)}>{error}</Alert>}
 
       <div className="stats">
@@ -150,6 +154,11 @@ export function CoursesPage() {
                     <Link to={`/app/courses/${c.id}`} className="btn btn-primary btn-sm">
                       Open builder <Icon.ArrowRight size={15} />
                     </Link>
+                    {canCreate && (
+                      <button type="button" className="icon-btn sm danger" onClick={() => setToDelete(c)} title="Delete course" aria-label={`Delete ${c.title}`}>
+                        <Icon.Trash size={15} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -157,6 +166,26 @@ export function CoursesPage() {
           })}
         </div>
       )}
+
+      <ConfirmDelete
+        open={!!toDelete}
+        title={`Delete “${toDelete?.title ?? ''}”?`}
+        confirmLabel="Delete course"
+        typeToConfirm="DELETE"
+        onClose={() => setToDelete(null)}
+        onConfirm={async () => {
+          const c = toDelete!;
+          await coursesApi.delete(c.id);
+          setCourses((list) => list.filter((x) => x.id !== c.id));
+          setToast(`Course “${c.title}” deleted.`);
+        }}
+      >
+        <p>This deletes the course with all its units, lessons and <strong>every student's progress in it</strong>. Students lose access straight away.</p>
+        <p>
+          {toDelete?.enrolledCount ? `${toDelete.enrolledCount} student(s) are enrolled in it. ` : 'No students are enrolled in it. '}
+          This can't be undone — to only hide it from students, use <strong>Unpublish</strong> instead.
+        </p>
+      </ConfirmDelete>
 
       {creating && (
         <Modal title="New course" onClose={() => setCreating(false)} wide>

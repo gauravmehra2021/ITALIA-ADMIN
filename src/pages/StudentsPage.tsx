@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icons';
 import { Alert, EmptyState, Modal, PageHeader, Person, Spinner, StatCard, formatDate, timeAgo } from '../components/ui';
+import { ConfirmDelete } from '../components/ConfirmDelete';
 import { useAuth } from '../hooks/useAuth';
 import { batchTiming } from '../lib/status';
 import { batchesApi, studentsApi } from '../services/platformApi';
@@ -102,6 +103,7 @@ export function StudentsPage() {
   const [accessError, setAccessError] = useState<string | null>(null);
 
   const [confirmReset, setConfirmReset] = useState<Student | null>(null);
+  const [toDelete, setToDelete] = useState<Student | null>(null);
   const [passwordResult, setPasswordResult] = useState<{ result: StudentPasswordResult; isReset: boolean; loginSent?: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -537,6 +539,9 @@ export function StudentsPage() {
                             <button type="button" className={`icon-btn sm ${st.label === 'Suspended' ? '' : 'danger'}`} disabled={busy || locked} onClick={() => void toggleStatus(s)} title={locked ? lockedWhy : st.label === 'Suspended' ? 'Activate' : 'Suspend (cannot sign in)'} aria-label={`${st.label === 'Suspended' ? 'Activate' : 'Suspend'} ${s.fullName}`}>
                               {st.label === 'Suspended' ? <Icon.CheckCircle size={15} /> : <Icon.Pause size={15} />}
                             </button>
+                            <button type="button" className="icon-btn sm danger" disabled={busy} onClick={() => setToDelete(s)} title="Delete student" aria-label={`Delete ${s.fullName}`}>
+                              <Icon.Trash size={15} />
+                            </button>
                           </div>
                         </td>
                       )}
@@ -720,6 +725,26 @@ export function StudentsPage() {
           </div>
         )}
       </Modal>
+
+      {/* ── Delete ── */}
+      <ConfirmDelete
+        open={!!toDelete}
+        title={`Delete ${toDelete?.fullName ?? 'this student'}?`}
+        confirmLabel="Delete student"
+        onClose={() => setToDelete(null)}
+        onConfirm={async () => {
+          const s = toDelete!;
+          await studentsApi.remove(s.id);
+          setToast(`${s.fullName} was deleted and can no longer sign in.`);
+          await load();
+        }}
+      >
+        {toDelete && <Person name={toDelete.fullName} sub={toDelete.email} />}
+        <p style={{ marginTop: 12 }}>
+          They are signed out straight away, can't sign in again, and are taken out of their batches. Their progress is kept in the records.
+        </p>
+        <p>If they only need a break, use <strong>Suspend</strong> instead — that can be undone.</p>
+      </ConfirmDelete>
     </div>
   );
 }

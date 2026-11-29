@@ -20,6 +20,8 @@ export type RealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'disc
 export interface RealtimeHandlers {
   onNotification: (n: NotificationItem) => void;
   onUnreadCount: (count: number) => void;
+  /** The sender deleted these notifications. */
+  onRemoved?: (ids: string[], unreadCount: number) => void;
   onConnected: () => void;
   onStatus: (status: RealtimeStatus) => void;
 }
@@ -74,6 +76,7 @@ export class NotificationsRealtime {
 
     connection.on('notificationReceived', (n: NotificationItem) => this.handlers.onNotification(n));
     connection.on('unreadCountChanged', (c: { unreadCount: number }) => this.handlers.onUnreadCount(c.unreadCount));
+    connection.on('notificationsRemoved', (e: { ids: string[]; unreadCount: number }) => this.handlers.onRemoved?.(e.ids, e.unreadCount));
     connection.onreconnecting(() => this.handlers.onStatus('reconnecting'));
     connection.onreconnected(() => {
       this.handlers.onStatus('connected');

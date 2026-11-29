@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../components/Icons';
 import { NOTIFICATION_ICON } from '../components/NotificationBell';
+import { ConfirmDelete } from '../components/ConfirmDelete';
 import { Alert, EmptyState, Logo, Modal, PageHeader, Spinner, formatDate, timeAgo } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { adminNotificationLink, notificationTypeName, useNotifications } from '../hooks/useNotifications';
@@ -55,6 +56,7 @@ export function NotificationsPage() {
   const [history, setHistory] = useState<Paged<NotificationBroadcast> | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [toDelete, setToDelete] = useState<NotificationBroadcast | null>(null);
 
   // Inbox
   const [inboxFilter, setInboxFilter] = useState<'all' | 'unread'>('all');
@@ -413,6 +415,7 @@ export function NotificationsPage() {
                       <th>Sent</th>
                       <th style={{ textAlign: 'right' }}>Delivered</th>
                       <th style={{ minWidth: 150 }}>Read</th>
+                      {canSend && <th aria-label="Delete" />}
                     </tr>
                   </thead>
                   <tbody>
@@ -437,6 +440,13 @@ export function NotificationsPage() {
                             </div>
                             <div className="muted xs">{b.readCount} read · {pct}%</div>
                           </td>
+                          {canSend && (
+                            <td className="actions">
+                              <button type="button" className="icon-btn sm danger" onClick={() => setToDelete(b)} title="Delete for everyone" aria-label={`Delete “${b.title}”`}>
+                                <Icon.Trash size={15} />
+                              </button>
+                            </td>
+                          )}
                         </tr>
                       );
                     })}
@@ -458,6 +468,22 @@ export function NotificationsPage() {
           )}
         </div>
       </section>
+
+      <ConfirmDelete
+        open={!!toDelete}
+        title="Delete this notification for everyone?"
+        confirmLabel="Delete for everyone"
+        onClose={() => setToDelete(null)}
+        onConfirm={async () => {
+          const b = toDelete!;
+          const res = await notificationsApi.deleteAnnouncement(b.id);
+          setToast(`“${b.title}” was removed from ${res.removed} ${res.removed === 1 ? 'person' : 'people'}.`);
+          await loadHistory(history && history.items.length === 1 && historyPage > 1 ? historyPage - 1 : historyPage);
+        }}
+      >
+        <p><strong>{toDelete?.title}</strong> — sent to {toDelete?.audienceDescription.toLowerCase()}.</p>
+        <p>It disappears from every recipient's notifications straight away, also on open screens. A pop-up already shown on a computer can't be taken back.</p>
+      </ConfirmDelete>
 
       <Modal
         open={confirming}

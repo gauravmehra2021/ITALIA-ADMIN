@@ -185,6 +185,8 @@ export const notificationsApi = {
   sendAnnouncement: (data: SendAnnouncement) => api.post<SendAnnouncementResult>('/api/notifications/announcements', data),
   announcements: (page: number, pageSize = 10) =>
     api.get<Paged<NotificationBroadcast>>(`/api/notifications/announcements?page=${page}&pageSize=${pageSize}`),
+  /** Takes a sent announcement back from every recipient. */
+  deleteAnnouncement: (id: string) => api.delete<{ removed: number }>(`/api/notifications/announcements/${id}`),
   /** Older endpoint (one person or one role); the Notifications page now uses sendAnnouncement. */
   send: (data: {
     title: string;
@@ -287,6 +289,8 @@ export const enquiriesApi = {
   get: (id: string) => api.get<Enquiry>(`/api/enquiries/${id}`),
   updateStatus: (id: string, data: UpdateEnquiryStatusRequest) =>
     api.put<Enquiry>(`/api/enquiries/${id}/status`, data),
+  /** Deletes the enquiry for good (a student account made from it is kept). */
+  remove: (id: string) => api.delete(`/api/enquiries/${id}`),
 };
 
 // ── Course builder ─────────────────────────────────────────────────────────
@@ -348,6 +352,8 @@ export const studentsApi = {
     api.post<{ moved: number; batchName?: string | null }>('/api/students/move', { studentIds, batchId, mode }),
   setStatus: (id: string, isActive: boolean) => api.put<Student>(`/api/students/${id}/status`, { isActive }),
   resetPassword: (id: string) => api.post<StudentPasswordResult>(`/api/students/${id}/reset-password`),
+  /** Deletes the student: signed out at once, can't sign in again; progress is kept. */
+  remove: (id: string) => api.delete(`/api/students/${id}`),
   /** Paid student → place in batches; emails a one-time password unless they signed up themselves (then temporaryPassword is null). */
   giveAccess: (id: string, batchIds: string[]) =>
     api.post<{ student: Student; temporaryPassword?: string | null }>(`/api/students/${id}/give-access`, { batchIds }),
