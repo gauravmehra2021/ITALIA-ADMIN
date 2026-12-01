@@ -189,6 +189,8 @@ export interface FileUploadResponse {
   fileName: string;
   fileSize: number;
   contentType: string;
+  objectKey?: string | null;
+  accessUrl?: string | null;
 }
 
 export interface Assessment {

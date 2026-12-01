@@ -2,6 +2,7 @@ import { Icon } from '../Icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { mediaUrl } from '../../services/api';
+import { useResolvedMedia } from '../../services/secureMedia';
 import { curriculumApi, mediaApi } from '../../services/platformApi';
 import type { Illustration, LessonKind, LessonStatus } from '../../types';
 
@@ -106,14 +107,21 @@ export function MediaField({ kind, value, onChange, label, allowLink = true, com
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
-  const url = mediaUrl(value);
+  const [instantPreview, setInstantPreview] = useState<string | null>(null);
+  const url = useResolvedMedia(value);
+  const preview = instantPreview ?? url;
+
+  useEffect(() => {
+    setInstantPreview(null);
+  }, [value]);
 
   async function upload(file: File) {
     setBusy(true);
     setError(null);
     try {
       const res = await mediaApi.upload(file, kind === 'image' ? 'images' : kind === 'pdf' ? 'documents' : kind === 'video' ? 'videos' : 'audios');
-      onChange(res.url);
+      if (res.accessUrl) setInstantPreview(res.accessUrl);
+      onChange(res.objectKey ? `s3:${res.objectKey}` : res.url);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Upload failed');
     } finally {
@@ -128,7 +136,7 @@ export function MediaField({ kind, value, onChange, label, allowLink = true, com
       <div className="b-media-row">
         {kind === 'image' && (
           <button type="button" className="b-media-thumb" onClick={() => setPicking(true)} title="Choose an illustration">
-            {url ? <img src={url} alt="" /> : <Icon.Plus size={18} />}
+            {preview ? <img src={preview} alt="" /> : busy ? <span className="b-muted">…</span> : <Icon.Plus size={18} />}
           </button>
         )}
         {allowLink && !compact && (

@@ -4,7 +4,7 @@ import { Icon } from '../components/Icons';
 import { Alert, EmptyState, PageHeader, Spinner, StatCard } from '../components/ui';
 import { ConfirmDelete } from '../components/ConfirmDelete';
 import { coursesApi } from '../services/platformApi';
-import { mediaUrl } from '../services/api';
+import { PrivateImg } from '../services/secureMedia';
 import { CourseForm, CATEGORIES } from '../components/builder/CourseForm';
 import { Modal, StatusBadge } from '../components/builder/BuilderKit';
 import { useAuth } from '../hooks/useAuth';
@@ -126,14 +126,13 @@ export function CoursesPage() {
       ) : (
         <div className="b-course-grid">
           {visible.map((c) => {
-            const cover = mediaUrl(c.thumbnailUrl);
             const status = statusName(c.status);
             const cat = CATEGORIES.find((x) => x.id === c.category)?.label.replace(' (CEFR level)', '') ?? 'Core course';
             return (
               <article key={c.id} className="b-card b-course">
                 <Link to={`/app/courses/${c.id}`} className={`b-course-cover cat-${c.category ?? 'Core'}`} aria-label={`Open ${c.title}`}>
                   <span className="b-badge">{c.cefrLevel ?? 'A1'} · {cat}</span>
-                  {cover ? <img src={cover} alt="" /> : <Icon.Book size={56} color="#fff" />}
+                  {c.thumbnailUrl ? <PrivateImg url={c.thumbnailUrl} /> : <Icon.Book size={56} color="#fff" />}
                 </Link>
                 <div className="b-course-body">
                   <div className="b-between">

@@ -1,5 +1,6 @@
 import { useState, useRef, type ChangeEvent } from 'react';
 import { s3UploadApi } from '../services/platformApi';
+import { ConfirmDelete } from './ConfirmDelete';
 
 interface S3UploaderProps {
   courseId: string;
@@ -77,6 +78,8 @@ export const S3Uploader: React.FC<S3UploaderProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
@@ -210,6 +213,25 @@ export const S3Uploader: React.FC<S3UploaderProps> = ({
     setProgress(0);
     if (fileInputRef.current) fileInputRef.current.value = '';
     if (onRemove) onRemove();
+  };
+
+  const handleDeleteStored = async () => {
+    if (deleting) return;
+    const key = currentObjectKey;
+    if (!key) {
+      setError('This file is not stored in S3, so it cannot be deleted from here.');
+      setConfirmDelete(false);
+      return;
+    }
+    setDeleting(true);
+    setError(null);
+    try {
+      await s3UploadApi.deleteObject(key);
+      handleReset();
+      setSuccessMsg('File deleted.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const renderCategoryIcon = () => {
@@ -426,7 +448,8 @@ export const S3Uploader: React.FC<S3UploaderProps> = ({
               </button>
               <button
                 type="button"
-                onClick={handleReset}
+                onClick={() => setConfirmDelete(true)}
+                disabled={deleting}
                 style={{
                   padding: '6px 10px',
                   fontSize: '0.78rem',
@@ -435,7 +458,7 @@ export const S3Uploader: React.FC<S3UploaderProps> = ({
                   border: '1px solid rgba(239, 68, 68, 0.25)',
                   color: '#DC2626',
                   borderRadius: '6px',
-                  cursor: 'pointer',
+                  cursor: deleting ? 'default' : 'pointer',
                 }}
               >
                 Remove
@@ -493,6 +516,16 @@ export const S3Uploader: React.FC<S3UploaderProps> = ({
           {successMsg}
         </div>
       )}
+
+      <ConfirmDelete
+        open={confirmDelete}
+        title="Delete file"
+        confirmLabel="Delete"
+        onClose={() => { if (!deleting) setConfirmDelete(false); }}
+        onConfirm={handleDeleteStored}
+      >
+        Are you sure you want to delete this file?
+      </ConfirmDelete>
     </div>
   );
 };

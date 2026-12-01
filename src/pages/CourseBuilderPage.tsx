@@ -1,8 +1,9 @@
 import { Icon } from '../components/Icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { coursesApi, curriculumApi } from '../services/platformApi';
-import { mediaUrl, openDocument } from '../services/api';
+import { coursesApi, curriculumApi, s3UploadApi } from '../services/platformApi';
+import { openDocument } from '../services/api';
+import { PrivateImg } from '../services/secureMedia';
 import { useAuth } from '../hooks/useAuth';
 import { KIND_META, MediaField, Modal, StatusBadge } from '../components/builder/BuilderKit';
 import { CourseForm } from '../components/builder/CourseForm';
@@ -68,7 +69,7 @@ export function CourseBuilderPage() {
       <div className="b-head">
         <div className="b-row" style={{ alignItems: 'flex-start', gap: '1rem' }}>
           <div className="b-unit-img" style={{ width: 64, height: 64 }}>
-            {course.thumbnailUrl ? <img src={mediaUrl(course.thumbnailUrl) ?? undefined} alt="" style={{ width: 46, height: 46 }} /> : '🇮🇹'}
+            {course.thumbnailUrl ? <PrivateImg url={course.thumbnailUrl} alt="" style={{ width: 46, height: 46 }} /> : '🇮🇹'}
           </div>
           <div>
             <div className="b-crumbs"><Link to="/app/courses">Courses</Link> <Icon.ChevronRight size={13} /> <span>{course.cefrLevel ?? 'A1'}</span></div>
@@ -122,7 +123,7 @@ export function CourseBuilderPage() {
           {units.map((u, i) => (
             <article key={u.id} className="b-card b-unit">
               <div className="b-unit-head">
-                <div className="b-unit-img">{u.imageUrl ? <img src={mediaUrl(u.imageUrl) ?? undefined} alt="" /> : <Icon.Layers size={24} />}</div>
+                <div className="b-unit-img">{u.imageUrl ? <PrivateImg url={u.imageUrl} alt="" /> : <Icon.Layers size={24} />}</div>
                 <div className="b-grow">
                   <span className="b-unit-num">Unit {u.order}</span>
                   <h3 className="b-unit-title">{u.title}</h3>
@@ -202,7 +203,7 @@ export function CourseBuilderPage() {
                 })}
                 <div className="b-add-row">
                   <button className="b-btn b-btn-sm b-btn-primary" onClick={() => setModuleModal({ unit: u })}><Icon.Plus size={15} /> Add module</button>
-                  {u.pdfUrl && <button type="button" className="b-btn b-btn-sm b-btn-ghost" onClick={() => void openDocument(u.pdfUrl!)}>📄 Study sheet</button>}
+                  {u.pdfUrl && <button type="button" className="b-btn b-btn-sm b-btn-ghost" onClick={() => void (u.pdfUrl!.startsWith('s3:') ? s3UploadApi.getAccessUrl(u.pdfUrl!.slice(3)).then((r) => window.open(r.accessUrl, '_blank', 'noopener')) : openDocument(u.pdfUrl!))}>📄 Study sheet</button>}
                 </div>
               </div>
             </article>

@@ -99,6 +99,9 @@
 .st-table td[data-label='Student'] { max-width: 300px; }
 .st-table .person-meta span { max-width: 230px; }
 .st-phone { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 0 52px; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+.st-phone-link { color: #128C7E; text-decoration: none; font-weight: 600; }
+.st-phone-link:hover { text-decoration: underline; }
+.st-nocode { font-size: 0.66rem; padding: 1px 6px; }
 .st-joined, .st-table td[data-label='Joined'], .st-table td[data-label='Last sign-in'] { white-space: nowrap; }
 .st-table .badge { white-space: nowrap; }
 @media (max-width: 760px) {

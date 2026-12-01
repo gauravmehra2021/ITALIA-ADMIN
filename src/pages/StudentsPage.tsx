@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icons';
 import { Alert, EmptyState, Modal, PageHeader, Person, Spinner, StatCard, formatDate, timeAgo } from '../components/ui';
 import { ConfirmDelete } from '../components/ConfirmDelete';
+import { PhoneInput, hasCountryCode, whatsAppLink } from '../components/PhoneInput';
 import { useAuth } from '../hooks/useAuth';
 import { batchTiming } from '../lib/status';
 import { batchesApi, studentsApi } from '../services/platformApi';
@@ -43,8 +44,6 @@ function stageOf(s: Student): Exclude<Tab, 'all'> {
   if (!s.addedByStaff && batchIdsOf(s).length === 0) return 'payment';
   return 'active';
 }
-
-const digits = (phone: string) => phone.replace(/[^\d]/g, '');
 
 function statusOf(s: Student): { label: string; tone: string } {
   if (s.isDeleted) return { label: 'Removed', tone: 'gray' };
@@ -458,7 +457,15 @@ export function StudentsPage() {
                       )}
                       <td data-label="Student">
                         <Person name={s.fullName || s.email} sub={s.email} />
-                        {s.phoneNumber && <span className="st-phone"><Icon.Phone size={12} /> {s.phoneNumber}</span>}
+                        {s.phoneNumber && (whatsAppLink(s.phoneNumber) ? (
+                          <a className="st-phone st-phone-link" href={whatsAppLink(s.phoneNumber)!} target="_blank" rel="noreferrer" title={`Open WhatsApp chat with ${s.fullName || s.phoneNumber}`}>
+                            <Icon.WhatsApp size={12} /> {s.phoneNumber}
+                          </a>
+                        ) : (
+                          <span className="st-phone" title="No country code: edit the student and choose it, then WhatsApp opens">
+                            <Icon.Phone size={12} /> {s.phoneNumber.replace(/^\[[^\]]*\]\s*/, '')} <span className="badge badge-orange st-nocode">no code</span>
+                          </span>
+                        ))}
                       </td>
                       <td data-label="Batch">
                         {batchIdsOf(s).length > 0 ? (
@@ -520,8 +527,8 @@ export function StudentsPage() {
                             )}
                             {stage === 'payment' && (
                               <>
-                                {s.phoneNumber && (
-                                  <a className="icon-btn sm" href={`https://wa.me/${digits(s.phoneNumber)}`} target="_blank" rel="noreferrer" title="WhatsApp" aria-label={`WhatsApp ${s.fullName}`}>
+                                {whatsAppLink(s.phoneNumber) && (
+                                  <a className="icon-btn sm" href={whatsAppLink(s.phoneNumber)!} target="_blank" rel="noreferrer" title="WhatsApp" aria-label={`WhatsApp ${s.fullName}`}>
                                     <Icon.WhatsApp size={15} />
                                   </a>
                                 )}
@@ -594,8 +601,16 @@ export function StudentsPage() {
           </div>
           <div className="grid-2">
             <div className="field">
-              <label htmlFor="s-phone">Phone / WhatsApp <span className="muted">(optional)</span></label>
-              <input id="s-phone" type="tel" value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} placeholder="+91 98…" />
+              <label htmlFor="s-phone">Mobile / WhatsApp <span className="muted">(optional)</span></label>
+              <PhoneInput
+                key={editing?.id ?? 'new'}
+                id="s-phone"
+                value={form.phoneNumber}
+                onChange={(phoneNumber) => setForm((f) => ({ ...f, phoneNumber }))}
+              />
+              {form.phoneNumber && !hasCountryCode(form.phoneNumber) && (
+                <span className="hint">This number has no country code, so WhatsApp can’t open it. Choose the code to fix it.</span>
+              )}
             </div>
             <div className="field">
               <label htmlFor="s-lang">App language</label>

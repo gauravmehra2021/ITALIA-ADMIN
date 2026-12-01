@@ -128,6 +128,9 @@ export const s3UploadApi = {
 
   getAccessUrl: (objectKey: string) =>
     api.get<{ objectKey: string; accessUrl: string; expiresAtUtc: string }>(`/api/uploads/s3/access-url?objectKey=${encodeURIComponent(objectKey)}`),
+
+  deleteObject: (objectKey: string) =>
+    api.delete<unknown>(`/api/uploads/s3?objectKey=${encodeURIComponent(objectKey)}`),
 };
 
 export const classesApi = {
