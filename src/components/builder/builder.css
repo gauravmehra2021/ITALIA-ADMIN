@@ -66,6 +66,7 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .b-textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
+.b-select { padding-inline-end: 40px; }
 .b-input:focus, .b-select:focus, .b-textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
 .b-input-it { font-weight: 700; }
 .b-field { display: flex; flex-direction: column; }
@@ -259,4 +260,20 @@
 .b-module .b-add-row { padding-left: 2rem; background: transparent; }
 @media (max-width: 760px) {
   .b-module .b-lesson, .b-module .b-add-row { padding-left: 1.1rem; }
+  /* Unit header on phones: picture + title on top, status and tools on their own row. */
+  .b-unit-head { flex-wrap: wrap; align-items: flex-start; padding: 0.9rem; gap: 0.7rem; }
+  .b-unit-head > .b-grow { flex: 1 1 calc(100% - 70px); min-width: 0; }
+  .b-unit-title { overflow-wrap: anywhere; }
+  .b-unit-head > .b-badge { order: 2; align-self: center; }
+  .b-unit-tools { order: 3; flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .b-module-head { padding: 0.7rem 0.9rem; align-items: flex-start; }
+  .b-module-head > .b-grow { flex: 1 1 calc(100% - 100px); min-width: 0; }
+  .b-module-title { overflow-wrap: anywhere; }
+  .b-module-head > .b-unit-tools { flex: 1 1 auto; justify-content: flex-end; }
+  /* Lesson rows: icon + title use the full width, status and buttons go below. */
+  .b-lesson { flex-wrap: wrap; align-items: flex-start; gap: 0.5rem 0.7rem; }
+  .b-lesson > .b-grow { flex: 1 1 calc(100% - 50px); min-width: 0; }
+  .b-lesson-title { overflow-wrap: anywhere; }
+  .b-lesson > .b-badge { margin-inline-start: 46px; align-self: center; }
+  .b-lesson-tools { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; opacity: 1; }
 }

@@ -140,6 +140,11 @@ export const classesApi = {
   create: (body: { batchId: string; title: string; scheduledAtUtc: string; durationMinutes: number; courseId?: string | null; mentorId?: string | null; meetingUrl?: string }) =>
     api.post<ClassSession>('/api/classes', body),
   cancel: (id: string) => api.post<ClassSession>(`/api/classes/${id}/cancel`),
+  /** Change an upcoming class (new time, substitute teacher, link…); its students are told when notifyStudents is true. */
+  update: (id: string, body: { scheduledAtUtc?: string; durationMinutes?: number; mentorId?: string; meetingUrl?: string; title?: string; notifyStudents?: boolean }) =>
+    api.put<ClassSession>(`/api/classes/${id}`, body),
+  /** Delete a past or cancelled class for everyone (kept in the database, hidden). */
+  remove: (id: string) => api.delete<unknown>(`/api/classes/${id}`),
   notifyStart: (id: string) => api.post<{ sentCount: number; targetDescription: string }>(`/api/classes/${id}/notify-start`),
 };
 
@@ -355,6 +360,8 @@ export const studentsApi = {
     api.post<{ moved: number; batchName?: string | null }>('/api/students/move', { studentIds, batchId, mode }),
   setStatus: (id: string, isActive: boolean) => api.put<Student>(`/api/students/${id}/status`, { isActive }),
   resetPassword: (id: string) => api.post<StudentPasswordResult>(`/api/students/${id}/reset-password`),
+  /** The team confirmed the email (e.g. on the phone): removes "Email not verified". */
+  verifyEmail: (id: string) => api.post<Student>(`/api/students/${id}/verify-email`),
   /** Deletes the student: signed out at once, can't sign in again; progress is kept. */
   remove: (id: string) => api.delete(`/api/students/${id}`),
   /** Paid student → place in batches; emails a one-time password unless they signed up themselves (then temporaryPassword is null). */

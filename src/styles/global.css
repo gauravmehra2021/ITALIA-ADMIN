@@ -351,6 +351,70 @@ button, input, select, textarea { font: inherit; }
 .textarea:focus { border-color: var(--blue-500); box-shadow: 0 0 0 4px var(--focus); }
 .input-sm { min-height: 34px; font-size: 0.85rem; border-radius: 9px; padding: 0 10px; }
 
+/* Dropdowns: one look everywhere (forms, filters, the course builder) instead of the browser default. */
+select,
+.field select,
+.select,
+.b-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 42px;
+  padding: 0 40px 0 13px;
+  border-radius: 11px;
+  border: 1.5px solid var(--line-strong);
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7895' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 16px;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+select:hover:not(:disabled),
+.select:hover:not(:disabled),
+.b-select:hover:not(:disabled) { border-color: var(--blue-500); background-color: var(--surface-2); }
+select:focus,
+.select:focus,
+.b-select:focus {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 4px var(--focus);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231e66d6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+select:disabled, .select:disabled, .b-select:disabled { opacity: 0.6; cursor: not-allowed; }
+select option { font-weight: 500; color: var(--ink); background: var(--surface); }
+select.input-sm, .select.input-sm { min-height: 34px; padding-right: 32px; background-position: right 9px center; background-size: 14px; }
+select[multiple] { background-image: none; padding-right: 13px; min-height: 96px; }
+[data-theme='dark'] select,
+[data-theme='dark'] .select,
+[data-theme='dark'] .b-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a9b6d3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Mobile number: country code and number as one control. */
+.phone-input { display: flex; align-items: stretch; width: 100%; }
+.phone-input select,
+.field .phone-input select {
+  width: 148px;
+  flex: none;
+  border-radius: 11px 0 0 11px;
+  border-right-width: 0;
+  background-color: var(--surface-2);
+  box-shadow: none;
+}
+.phone-input input,
+.field .phone-input input { flex: 1; min-width: 0; border-radius: 0 11px 11px 0; letter-spacing: 0.02em; }
+.phone-input select:focus,
+.phone-input input:focus { position: relative; z-index: 1; }
+@media (max-width: 420px) {
+  .phone-input select, .field .phone-input select { width: 118px; }
+}
+
 .search {
   position: relative;
   display: flex;

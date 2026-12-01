@@ -102,6 +102,80 @@
 .st-phone-link { color: #128C7E; text-decoration: none; font-weight: 600; }
 .st-phone-link:hover { text-decoration: underline; }
 .st-nocode { font-size: 0.66rem; padding: 1px 6px; }
+.st-verify {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--green-600); background: var(--surface); color: var(--green-600);
+  font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.st-verify:hover:not(:disabled) { background: var(--green-600); color: #fff; }
+.st-verify:disabled { opacity: 0.5; cursor: default; }
+/* Add / edit student: the number gets a full row (code + number need the room), the language below it. */
+.grid-2.st-form-phone { grid-template-columns: minmax(0, 1fr); }
+
+/* Actions always visible on laptops: the column sticks to the right edge when the table scrolls. */
+@media (min-width: 761px) {
+  .st-table th:last-child,
+  .st-table td.actions {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: var(--surface);
+    box-shadow: -10px 0 12px -10px rgba(15, 27, 51, 0.18);
+  }
+  .st-table thead th:last-child { background: var(--surface-2); }
+  .st-table td[data-label='Status'] { min-width: 158px; }
+  /* Room for Status next to the sticky actions on laptop screens. */
+  .st-table td[data-label='Student'] { max-width: 240px; }
+  .st-table .person-meta span { max-width: 180px; }
+  .st-table th, .st-table td { padding-left: 10px; padding-right: 10px; }
+  .st-table td[data-label='Joined'], .st-table .st-joined { white-space: normal; }
+  .st-table td[data-label='Joined'] { min-width: 120px; max-width: 150px; }
+  .st-table .st-bar { width: 40px; }
+  .st-table tr.is-selected td.actions, .st-table tbody tr:hover td.actions { background: var(--hover); }
+}
+
+/* Phones: each student is a compact card — name, email and WhatsApp on top, the details in two columns. */
+@media (max-width: 760px) {
+  .st-table.table-cards tbody { display: grid; gap: 12px; padding: 12px; }
+  .st-table.table-cards tr {
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+  .st-table.table-cards tbody tr:last-child { border-bottom: 1px solid var(--line); }
+  .st-table.table-cards td { padding: 0; border: 0; min-width: 0; }
+  .st-table.table-cards td[data-label='Student'] {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .st-table.table-cards td[data-label='Student']::before { content: none; }
+  .st-table.table-cards td[data-label]:not([data-label='Student']) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 3px;
+  }
+  .st-table.table-cards td[data-label]:not([data-label='Student'])::before { font-size: 0.66rem; }
+  .st-table.table-cards td[data-label='Status'],
+  .st-table.table-cards td[data-label='Joined'] { align-items: flex-start; }
+  .st-table.table-cards .st-status { justify-content: flex-start; }
+  .st-table.table-cards .st-joined { align-items: flex-start; text-align: left; }
+  .st-table.table-cards td.actions { grid-column: 1 / -1; width: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+  .st-table.table-cards td.actions .row-end { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .st-phone { margin: 6px 0 0; font-size: 0.84rem; }
+}
 .st-joined, .st-table td[data-label='Joined'], .st-table td[data-label='Last sign-in'] { white-space: nowrap; }
 .st-table .badge { white-space: nowrap; }
 @media (max-width: 760px) {
@@ -121,8 +195,8 @@
 @media (min-width: 761px) {
   .st-table th, .st-table td { padding: 12px 12px; }
   .st-table td[data-label='Batch'] .badge { white-space: normal; max-width: 170px; text-align: left; line-height: 1.3; }
-  .st-table td[data-label='Student'] { max-width: 270px; }
-  .st-table .person-meta span { max-width: 205px; }
+  .st-table td[data-label='Student'] { max-width: 230px; }
+  .st-table .person-meta span { max-width: 170px; }
 }
 
 /* A student can be in several batches */

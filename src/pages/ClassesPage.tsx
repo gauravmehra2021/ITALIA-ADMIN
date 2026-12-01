@@ -30,6 +30,12 @@ function atBatchTime(current: string, hhmm: string) {
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}T${pad(h)}:${pad(m)}`;
 }
 
+/** A UTC time as the value of <input type="datetime-local"> (local time). */
+function toLocalInput(iso: string) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function minutesBetween(start: string, end: string) {
   const [sh, sm] = start.split(':').map(Number);
   const [eh, em] = end.split(':').map(Number);
@@ -51,6 +57,18 @@ export function ClassesPage() {
   const [batchFilter, setBatchFilter] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<ClassSession | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<ClassSession | null>(null);
+
+  // Edit an upcoming class (teacher ill, new time, new link…)
+  const [editing, setEditing] = useState<ClassSession | null>(null);
+  const [editWhen, setEditWhen] = useState('');
+  const [editDuration, setEditDuration] = useState(60);
+  const [editMentor, setEditMentor] = useState('');
+  const [editUrl, setEditUrl] = useState('');
+  const [editTitle, setEditTitle] = useState('');
+  const [editNotify, setEditNotify] = useState(true);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [batchId, setBatchId] = useState('');
@@ -147,10 +165,62 @@ export function ClassesPage() {
     setError(null);
     try {
       await classesApi.cancel(c.id);
-      setToast(`“${c.title}” was cancelled. Students no longer see it.`);
+      setToast(`“${c.title}” was cancelled. Its students got a notification.`);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not cancel the class.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function openEdit(c: ClassSession) {
+    setEditing(c);
+    setEditWhen(toLocalInput(c.scheduledAtUtc));
+    setEditDuration(c.durationMinutes);
+    setEditMentor(c.mentorId);
+    setEditUrl(c.meetingUrl ?? '');
+    setEditTitle(c.title);
+    setEditNotify(true);
+    setEditError(null);
+  }
+
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    setEditSaving(true);
+    setEditError(null);
+    try {
+      const updated = await classesApi.update(editing.id, {
+        scheduledAtUtc: new Date(editWhen).toISOString(),
+        durationMinutes: editDuration,
+        mentorId: editMentor || undefined,
+        meetingUrl: editUrl.trim() || undefined,
+        title: editTitle.trim() || undefined,
+        notifyStudents: editNotify,
+      });
+      setToast(`“${updated.title}” was updated.${editNotify ? ' Its students got a notification.' : ''}`);
+      setEditing(null);
+      await load();
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Could not update the class.');
+    } finally {
+      setEditSaving(false);
+    }
+  }
+
+  async function deleteClass() {
+    if (!confirmDelete) return;
+    const c = confirmDelete;
+    setConfirmDelete(null);
+    setBusyId(c.id);
+    setError(null);
+    try {
+      await classesApi.remove(c.id);
+      setToast(`“${c.title}” was deleted for everyone.`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete the class.');
     } finally {
       setBusyId(null);
     }
@@ -333,7 +403,15 @@ export function ClassesPage() {
                           <span><Icon.Clock size={14} /> {c.durationMinutes} min{upcoming && s !== 'Live' ? ` · starts ${timeAgo(c.scheduledAtUtc)}` : ''}</span>
                         </div>
                       </div>
-                      {!cancelled && (
+                      {cancelled ? (
+                        canSchedule && (
+                          <div className="class-actions">
+                            <button type="button" className="icon-btn sm danger" disabled={busyId === c.id} onClick={() => setConfirmDelete(c)} title="Delete this cancelled class for everyone" aria-label={`Delete ${c.title}`}>
+                              <Icon.Trash size={15} />
+                            </button>
+                          </div>
+                        )
+                      ) : (
                         <div className="class-actions">
                           {upcoming && canSchedule && (
                             <button type="button" className="btn btn-secondary btn-sm" disabled={busyId === c.id} onClick={() => void notify(c)} title={`Send a 'class is starting' notification to ${c.batchName ? `the students of ${c.batchName}` : 'the enrolled students'}`}>
@@ -344,13 +422,25 @@ export function ClassesPage() {
                             <Icon.Copy size={15} />
                           </button>
                           {upcoming && canSchedule && s !== 'Live' && (
-                            <button type="button" className="icon-btn sm danger" disabled={busyId === c.id} onClick={() => setConfirmCancel(c)} title="Cancel class" aria-label={`Cancel ${c.title}`}>
+                            <button type="button" className="icon-btn sm" disabled={busyId === c.id} onClick={() => openEdit(c)} title="Change time, teacher or link (students are told)" aria-label={`Edit ${c.title}`}>
+                              <Icon.Edit size={15} />
+                            </button>
+                          )}
+                          {upcoming && canSchedule && s !== 'Live' && (
+                            <button type="button" className="icon-btn sm danger" disabled={busyId === c.id} onClick={() => setConfirmCancel(c)} title="Cancel class (students are told)" aria-label={`Cancel ${c.title}`}>
                               <Icon.XCircle size={15} />
                             </button>
                           )}
-                          <button type="button" className={`btn btn-sm ${s === 'Live' ? 'btn-danger' : 'btn-primary'}`} onClick={() => void join(c)}>
-                            <Icon.Video size={15} /> Join
-                          </button>
+                          {!upcoming && canSchedule && (
+                            <button type="button" className="icon-btn sm danger" disabled={busyId === c.id} onClick={() => setConfirmDelete(c)} title="Delete this past class for everyone" aria-label={`Delete ${c.title}`}>
+                              <Icon.Trash size={15} />
+                            </button>
+                          )}
+                          {upcoming && (
+                            <button type="button" className={`btn btn-sm ${s === 'Live' ? 'btn-danger' : 'btn-primary'}`} onClick={() => void join(c)}>
+                              <Icon.Video size={15} /> Join
+                            </button>
+                          )}
                         </div>
                       )}
                     </article>
@@ -444,7 +534,7 @@ export function ClassesPage() {
         open={!!confirmCancel}
         onClose={() => setConfirmCancel(null)}
         title={`Cancel “${confirmCancel?.title ?? ''}”?`}
-        subtitle="Students of the batch will no longer see this class. This can't be undone — schedule a new class if needed."
+        subtitle="The batch's students get a notification that the class is cancelled, and it disappears from their list. To move the class instead, use Edit (✎)."
         footer={
           <>
             <button type="button" className="btn btn-ghost" onClick={() => setConfirmCancel(null)}>Keep class</button>
@@ -456,6 +546,88 @@ export function ClassesPage() {
           <p className="muted">
             {new Date(confirmCancel.scheduledAtUtc).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
             {confirmCancel.batchName ? ` · ${confirmCancel.batchName}` : ''}
+          </p>
+        )}
+      </Modal>
+
+      {/* ── Edit an upcoming class ── */}
+      <Modal
+        open={!!editing}
+        onClose={() => !editSaving && setEditing(null)}
+        title="Change this class"
+        subtitle="New day or time, a substitute teacher when the teacher is ill, or a new Meet link."
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)} disabled={editSaving}>Close</button>
+            <button type="submit" form="class-edit-form" className="btn btn-primary" disabled={editSaving}>{editSaving ? 'Saving…' : 'Save changes'}</button>
+          </>
+        }
+      >
+        {editing && (
+          <form id="class-edit-form" onSubmit={saveEdit}>
+            {editError && <div style={{ marginBottom: 14 }}><Alert tone="error">{editError}</Alert></div>}
+            <p className="muted small" style={{ marginTop: 0 }}>
+              {editing.batchName ? <><Icon.Layers size={14} /> {editing.batchName} · {editing.batchStudentCount ?? 0} student{editing.batchStudentCount === 1 ? '' : 's'}</> : editing.courseTitle}
+            </p>
+            <div className="field">
+              <label htmlFor="edit-title">Class title</label>
+              <input id="edit-title" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={200} />
+            </div>
+            <div className="grid-2">
+              <div className="field">
+                <label htmlFor="edit-when">Date & time</label>
+                <input id="edit-when" type="datetime-local" value={editWhen} onChange={(e) => setEditWhen(e.target.value)} required />
+              </div>
+              <div className="field">
+                <label htmlFor="edit-dur">Length</label>
+                <select id="edit-dur" value={editDuration} onChange={(e) => setEditDuration(Number(e.target.value))}>
+                  {[...new Set([...DURATIONS, editDuration])].sort((a, b) => a - b).map((m) => (
+                    <option key={m} value={m}>{m} minutes</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="edit-teacher">Teacher <span className="muted">(choose a substitute if the teacher is ill)</span></label>
+              <select id="edit-teacher" value={editMentor} onChange={(e) => setEditMentor(e.target.value)}>
+                {!teachers.some((t) => t.id === editing.mentorId) && <option value={editing.mentorId}>{editing.mentorName}</option>}
+                {teachers.map((t) => (
+                  <option key={t.id} value={t.id}>{t.fullName}{t.id === user?.id ? ' (you)' : ''}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="edit-url">Google Meet link</label>
+              <input id="edit-url" type="url" value={editUrl} onChange={(e) => setEditUrl(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" />
+            </div>
+            <label className="check-row" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
+              <input type="checkbox" checked={editNotify} onChange={(e) => setEditNotify(e.target.checked)} style={{ width: 17, height: 17, marginTop: 2, accentColor: 'var(--accent)' }} />
+              <span>
+                <strong>Tell the students</strong>
+                <span className="hint" style={{ display: 'block' }}>They get a notification with what changed (time shown in Italy time).</span>
+              </span>
+            </label>
+          </form>
+        )}
+      </Modal>
+
+      {/* ── Delete a past or cancelled class ── */}
+      <Modal
+        open={!!confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        title={`Delete “${confirmDelete?.title ?? ''}”?`}
+        subtitle="The class disappears for everyone: the team and the batch's students. Only past or cancelled classes can be deleted."
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirmDelete(null)}>Keep class</button>
+            <button type="button" className="btn btn-danger" onClick={() => void deleteClass()}><Icon.Trash size={16} /> Delete class</button>
+          </>
+        }
+      >
+        {confirmDelete && (
+          <p className="muted">
+            {new Date(confirmDelete.scheduledAtUtc).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
+            {confirmDelete.batchName ? ` · ${confirmDelete.batchName}` : ''}
           </p>
         )}
       </Modal>

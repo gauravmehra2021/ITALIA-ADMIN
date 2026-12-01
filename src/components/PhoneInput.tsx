@@ -72,11 +72,10 @@ export function PhoneInput({ id, value, onChange, required = false }: {
   }
 
   return (
-    <div className="phone-input" style={{ display: 'flex', gap: 8 }}>
+    <div className="phone-input">
       <select
         aria-label="Country code"
         className="select"
-        style={{ width: 150, flex: 'none' }}
         value={code}
         onChange={(e) => { setCode(e.target.value); emit(e.target.value, number); }}
       >
@@ -86,9 +85,9 @@ export function PhoneInput({ id, value, onChange, required = false }: {
       </select>
       <input
         id={id}
+        className="input"
         type="tel"
         inputMode="tel"
-        style={{ flex: 1, minWidth: 0 }}
         value={number}
         required={required}
         placeholder="333 123 4567"

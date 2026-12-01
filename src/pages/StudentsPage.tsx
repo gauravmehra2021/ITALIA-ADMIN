@@ -102,6 +102,7 @@ export function StudentsPage() {
   const [accessError, setAccessError] = useState<string | null>(null);
 
   const [confirmReset, setConfirmReset] = useState<Student | null>(null);
+  const [confirmVerify, setConfirmVerify] = useState<Student | null>(null);
   const [toDelete, setToDelete] = useState<Student | null>(null);
   const [passwordResult, setPasswordResult] = useState<{ result: StudentPasswordResult; isReset: boolean; loginSent?: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -299,6 +300,23 @@ export function StudentsPage() {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not change the status.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function verifyEmail() {
+    if (!confirmVerify) return;
+    const s = confirmVerify;
+    setConfirmVerify(null);
+    setBusyId(s.id);
+    setError(null);
+    try {
+      await studentsApi.verifyEmail(s.id);
+      setToast(`${s.fullName || s.email}: email marked as verified.`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not verify the email.');
     } finally {
       setBusyId(null);
     }
@@ -505,6 +523,11 @@ export function StudentsPage() {
                           ) : (
                             <span className={`badge badge-dot badge-${st.tone}`}>{st.label}</span>
                           )}
+                          {canManage && !s.isDeleted && !s.emailVerified && (
+                            <button type="button" className="st-verify" disabled={busy} onClick={() => setConfirmVerify(s)} title="You checked the email with the student: mark it verified">
+                              <Icon.CheckCircle size={13} /> Verify
+                            </button>
+                          )}
                           {s.mustChangePassword && !s.awaitingLogin && <span className="badge badge-purple st-temp" title="Still using the temporary password from the email"><Icon.Key size={12} /> Temp password</span>}
                         </span>
                       </td>
@@ -526,26 +549,25 @@ export function StudentsPage() {
                               </button>
                             )}
                             {stage === 'payment' && (
+                              // The number under the email already opens WhatsApp.
+                              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => openAccess(s)} title="Payment received: choose a batch to open their lessons">
+                                <Icon.CheckCircle size={15} /> Mark paid
+                              </button>
+                            )}
+                            {/* Edit, password and suspend only work once the student has access: hidden until then. */}
+                            {!locked && (
                               <>
-                                {whatsAppLink(s.phoneNumber) && (
-                                  <a className="icon-btn sm" href={whatsAppLink(s.phoneNumber)!} target="_blank" rel="noreferrer" title="WhatsApp" aria-label={`WhatsApp ${s.fullName}`}>
-                                    <Icon.WhatsApp size={15} />
-                                  </a>
-                                )}
-                                <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => openAccess(s)} title="Payment received: choose a batch to open their lessons">
-                                  <Icon.CheckCircle size={15} /> Mark paid
+                                <button type="button" className="icon-btn sm" disabled={busy} onClick={() => openEdit(s)} title="Edit / change batch" aria-label={`Edit ${s.fullName}`}>
+                                  <Icon.Edit size={15} />
+                                </button>
+                                <button type="button" className="icon-btn sm" disabled={busy} onClick={() => setConfirmReset(s)} title="Email a new temporary password" aria-label={`Reset password for ${s.fullName}`}>
+                                  <Icon.Key size={15} />
+                                </button>
+                                <button type="button" className={`icon-btn sm ${st.label === 'Suspended' ? '' : 'danger'}`} disabled={busy} onClick={() => void toggleStatus(s)} title={st.label === 'Suspended' ? 'Activate' : 'Suspend (cannot sign in)'} aria-label={`${st.label === 'Suspended' ? 'Activate' : 'Suspend'} ${s.fullName}`}>
+                                  {st.label === 'Suspended' ? <Icon.CheckCircle size={15} /> : <Icon.Pause size={15} />}
                                 </button>
                               </>
                             )}
-                            <button type="button" className="icon-btn sm" disabled={busy || locked} onClick={() => openEdit(s)} title={locked ? lockedWhy : "Edit / change batch"} aria-label={`Edit ${s.fullName}`}>
-                              <Icon.Edit size={15} />
-                            </button>
-                            <button type="button" className="icon-btn sm" disabled={busy || locked} onClick={() => setConfirmReset(s)} title={locked ? lockedWhy : "Email a new temporary password"} aria-label={`Reset password for ${s.fullName}`}>
-                              <Icon.Key size={15} />
-                            </button>
-                            <button type="button" className={`icon-btn sm ${st.label === 'Suspended' ? '' : 'danger'}`} disabled={busy || locked} onClick={() => void toggleStatus(s)} title={locked ? lockedWhy : st.label === 'Suspended' ? 'Activate' : 'Suspend (cannot sign in)'} aria-label={`${st.label === 'Suspended' ? 'Activate' : 'Suspend'} ${s.fullName}`}>
-                              {st.label === 'Suspended' ? <Icon.CheckCircle size={15} /> : <Icon.Pause size={15} />}
-                            </button>
                             <button type="button" className="icon-btn sm danger" disabled={busy} onClick={() => setToDelete(s)} title="Delete student" aria-label={`Delete ${s.fullName}`}>
                               <Icon.Trash size={15} />
                             </button>
@@ -599,7 +621,7 @@ export function StudentsPage() {
             <input id="s-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="student@example.com" required disabled={!!editing} />
             {editing && <span className="hint">The email is the student’s login and can’t be changed here.</span>}
           </div>
-          <div className="grid-2">
+          <div className="grid-2 st-form-phone">
             <div className="field">
               <label htmlFor="s-phone">Mobile / WhatsApp <span className="muted">(optional)</span></label>
               <PhoneInput
@@ -608,8 +630,10 @@ export function StudentsPage() {
                 value={form.phoneNumber}
                 onChange={(phoneNumber) => setForm((f) => ({ ...f, phoneNumber }))}
               />
-              {form.phoneNumber && !hasCountryCode(form.phoneNumber) && (
-                <span className="hint">This number has no country code, so WhatsApp can’t open it. Choose the code to fix it.</span>
+              {form.phoneNumber && !hasCountryCode(form.phoneNumber) ? (
+                <span className="hint" style={{ color: 'var(--orange-600)' }}>No country code yet, so WhatsApp can’t open it. Choose the code to fix it.</span>
+              ) : (
+                <span className="hint">Country code first. Click the number in the list to open WhatsApp.</span>
               )}
             </div>
             <div className="field">
@@ -696,6 +720,22 @@ export function StudentsPage() {
             )}
           </div>
         )}
+      </Modal>
+
+      {/* ── Confirm email verification ── */}
+      <Modal
+        open={!!confirmVerify}
+        onClose={() => setConfirmVerify(null)}
+        title="Mark this email as verified?"
+        subtitle="Do this after you checked with the student that the email is theirs and correct (for example on the phone). Login details and notifications go to this email."
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirmVerify(null)}>Cancel</button>
+            <button type="button" className="btn btn-primary" onClick={() => void verifyEmail()}><Icon.CheckCircle size={16} /> Yes, it’s verified</button>
+          </>
+        }
+      >
+        {confirmVerify && <Person name={confirmVerify.fullName} sub={confirmVerify.email} size="lg" />}
       </Modal>
 
       {/* ── Confirm password reset ── */}
