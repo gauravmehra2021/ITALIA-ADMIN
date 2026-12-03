@@ -341,3 +341,40 @@ button.role-card:hover { transform: translateY(-2px); box-shadow: var(--shadow);
 .read-meter { height: 6px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; margin-bottom: 4px; }
 .read-meter span { display: block; height: 100%; border-radius: inherit; background: var(--green-600); transition: width 0.3s ease; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+
+/* ── Daily classes (days + time, no dates) ── */
+.daily-card { margin-bottom: 20px; }
+.daily-card > .card-head { flex-wrap: wrap; }
+.daily-card > .card-head > div { flex: 1 1 420px; min-width: 0; }
+.daily-msg { padding: 10px 20px 0; }
+.daily-list { padding: 12px 20px 18px; }
+.daily-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.daily-row + .daily-row { margin-top: 8px; }
+.daily-row.is-live { border-color: var(--red-600); box-shadow: 0 0 0 3px var(--red-100); }
+.daily-time { display: flex; flex-direction: column; padding-right: 14px; border-right: 2px solid var(--line); }
+.daily-time strong { font-size: 0.98rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.daily-time span { font-size: 0.75rem; color: var(--muted); }
+.daily-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.daily-days, .day-picker { display: flex; gap: 5px; flex-wrap: wrap; }
+.day-pill {
+  font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); background: transparent; text-decoration: line-through;
+}
+.day-pill.on { text-decoration: none; color: var(--accent); background: var(--hover); border-color: var(--blue-100); }
+.day-pill.pick { font-size: 0.85rem; padding: 7px 12px; cursor: pointer; text-decoration: none; }
+.day-pill.pick.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.daily-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+@media (max-width: 760px) {
+  .daily-list { padding: 8px 12px 14px; }
+  .daily-row { grid-template-columns: 1fr; gap: 10px; }
+  .daily-time { flex-direction: row; gap: 8px; align-items: baseline; border-right: 0; padding-right: 0; }
+}

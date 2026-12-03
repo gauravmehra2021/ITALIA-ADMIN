@@ -38,3 +38,25 @@
   .profile-badges { justify-content: center; }
   .profile-rules { grid-template-columns: 1fr; }
 }
+
+/* ── System check (Super Admin) ── */
+.syscheck { margin-top: 18px; }
+.syscheck-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.syscheck-block { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.syscheck-block h4, .syscheck-sub { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.95rem; }
+.syscheck-sub { margin: 20px 0 8px; }
+.syscheck-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 0.86rem; }
+.syscheck-dl dt { color: var(--muted); }
+.syscheck-dl dd { margin: 0; overflow-wrap: anywhere; }
+.syscheck-test label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; }
+.syscheck-row { display: flex; gap: 8px; }
+.syscheck-row input { flex: 1; min-width: 0; }
+.syscheck-row .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.syscheck-table td { font-size: 0.82rem; vertical-align: top; }
+.syscheck-err { color: var(--red-600); max-width: 420px; overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .syscheck-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .syscheck-row { flex-direction: column; }
+}

@@ -3,12 +3,11 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../components/Icons';
 import { Alert, EmptyState, Person, Spinner, StatCard, formatDate, timeAgo } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
-import { CLASS_META, ENQUIRY_META, ENQUIRY_STAGES, classStatus, enquiryStatus, isUpcoming } from '../lib/status';
-import { announcementsApi, classesApi, coursesApi, dashboardApi, enquiriesApi } from '../services/platformApi';
+import { ENQUIRY_META, ENQUIRY_STAGES, enquiryStatus } from '../lib/status';
+import { announcementsApi, coursesApi, dailyClassesApi, dashboardApi, enquiriesApi, type DailyClass } from '../services/platformApi';
 import type {
   AdminDashboard,
   Announcement,
-  ClassSession,
   Course,
   Enquiry,
   MentorDashboard,
@@ -38,13 +37,14 @@ export function DashboardPage() {
   const isTeacher = hasRole('Mentor');
   const canLeads = can('enquiries');
   const canTeach = can('courses') || can('classes');
+  const canClasses = can('classes');
 
   const [superAdmin, setSuperAdmin] = useState<SuperAdminDashboard | null>(null);
   const [admin, setAdmin] = useState<AdminDashboard | null>(null);
   const [teacher, setTeacher] = useState<MentorDashboard | null>(null);
   const [staff, setStaff] = useState<StaffDashboard | null>(null);
   const [leads, setLeads] = useState<Enquiry[]>([]);
-  const [classes, setClasses] = useState<ClassSession[]>([]);
+  const [classes, setClasses] = useState<DailyClass[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +66,7 @@ export function DashboardPage() {
         const [notes, leadList, classList, courseList] = await Promise.all([
           announcementsApi.list().catch(() => [] as Announcement[]),
           canLeads ? enquiriesApi.list().catch(() => [] as Enquiry[]) : Promise.resolve([] as Enquiry[]),
-          canTeach ? classesApi.list().catch(() => [] as ClassSession[]) : Promise.resolve([] as ClassSession[]),
+          canClasses ? dailyClassesApi.list().catch(() => [] as DailyClass[]) : Promise.resolve([] as DailyClass[]),
           isTeacher ? coursesApi.list({ pageSize: 20 }).then((r) => r.items).catch(() => [] as Course[]) : Promise.resolve([] as Course[]),
           stats,
         ]);
@@ -84,7 +84,7 @@ export function DashboardPage() {
     return () => {
       alive = false;
     };
-  }, [isSuperAdmin, isAdmin, isStaff, isTeacher, canLeads, canTeach]);
+  }, [isSuperAdmin, isAdmin, isStaff, isTeacher, canLeads, canClasses]);
 
   if (loading) return <Spinner label="Loading your dashboard…" />;
 
@@ -93,7 +93,8 @@ export function DashboardPage() {
     .filter((l) => enquiryStatus(l.status) === 'New')
     .sort((a, b) => +new Date(b.createdAtUtc) - +new Date(a.createdAtUtc));
   const followUps = leads.filter((l) => ['Contacted', 'Qualified'].includes(enquiryStatus(l.status)));
-  const upcoming = classes.filter(isUpcoming).sort((a, b) => +new Date(a.scheduledAtUtc) - +new Date(b.scheduledAtUtc));
+  // Live classes, the one happening now or the next one first.
+  const upcoming = classes.filter((c) => c.nextStartUtc).sort((a, b) => +new Date(a.nextStartUtc!) - +new Date(b.nextStartUtc!));
 
   const subtitle = isSuperAdmin
     ? 'Here’s an overview of your team, admissions and teaching.'
@@ -104,8 +105,8 @@ export function DashboardPage() {
           ? `You have ${newLeads.length} new ${newLeads.length === 1 ? 'enquiry' : 'enquiries'} waiting for a first call.`
           : 'All new enquiries have been contacted. Nice work!'
         : upcoming.length
-          ? `Your next class is ${timeAgo(upcoming[0].scheduledAtUtc)}.`
-          : 'No live classes booked yet — schedule your next one.';
+          ? upcoming[0].isOpen ? `“${upcoming[0].title}” is live now.` : `Your next class is ${timeAgo(upcoming[0].nextStartUtc!)}.`
+          : 'No live class yet — add one on the Live Classes page.';
 
   return (
     <div className="page">
@@ -126,7 +127,7 @@ export function DashboardPage() {
             <Link to="/app/enquiries" className="btn btn-primary"><Icon.Inbox size={18} /> Open admissions</Link>
           )}
           {isTeacher && (
-            <Link to="/app/classes" className="btn btn-primary"><Icon.Plus size={18} /> Schedule a class</Link>
+            <Link to="/app/classes" className="btn btn-primary"><Icon.Video size={18} /> Live classes</Link>
           )}
         </div>
       </div>
@@ -138,7 +139,7 @@ export function DashboardPage() {
         <div className="stats">
           <StatCard icon="Cap" tone="blue" label="Students" value={ops.totalStudents} hint={`${ops.activeEnrollments} active enrolments`} />
           <StatCard icon="Inbox" tone="orange" label="New leads" value={ops.newEnquiries} hint={`${ops.inFollowUpEnquiries} in follow-up`} to="/app/enquiries" />
-          <StatCard icon="Video" tone="purple" label="Upcoming classes" value={ops.upcomingClasses} to="/app/classes" />
+          <StatCard icon="Video" tone="purple" label="Live classes" value={upcoming.length} hint={upcoming.some((c) => c.isOpen) ? 'A class is live now' : undefined} to="/app/classes" />
           <StatCard icon="Book" tone="green" label="Published courses" value={`${ops.publishedCourses}/${ops.totalCourses}`} to="/app/courses" />
         </div>
       )}
@@ -152,7 +153,7 @@ export function DashboardPage() {
       )}
       {teacher && (
         <div className="stats">
-          <StatCard icon="Video" tone="purple" label="Upcoming classes" value={teacher.upcomingClasses} to="/app/classes" />
+          <StatCard icon="Video" tone="purple" label="Live classes" value={upcoming.length} to="/app/classes" />
           <StatCard icon="Book" tone="blue" label="My courses" value={teacher.coursesTaught} to="/app/courses" />
           <StatCard icon="Cap" tone="green" label="My students" value={teacher.assignedStudents} />
           <StatCard icon="CheckCircle" tone="teal" label="Classes taught" value={teacher.pendingAttendance} />
@@ -188,25 +189,24 @@ export function DashboardPage() {
             </Card>
           )}
 
-          {/* ── Upcoming classes ── */}
-          {canTeach && (
+          {/* ── Daily classes ── */}
+          {canClasses && (
             <Card
-              title="Upcoming live classes"
-              subtitle="Join links open from the Live Classes page."
-              action={<Link to="/app/classes" className="btn btn-ghost btn-sm">All classes <Icon.ArrowRight size={16} /></Link>}
+              title="Live classes"
+              subtitle="Set once by days and time (Italy time); each class has its own link."
+              action={<Link to="/app/classes" className="btn btn-ghost btn-sm">Live Classes <Icon.ArrowRight size={16} /></Link>}
             >
               {upcoming.length === 0 ? (
                 <EmptyState
                   icon="Calendar"
-                  title="No classes scheduled"
-                  text="Book the weekly speaking class so students can practise with a teacher."
-                  action={<Link to="/app/classes" className="btn btn-secondary btn-sm"><Icon.Plus size={16} /> Schedule a class</Link>}
+                  title="No live class yet"
+                  text="Add a class once: batch, days, time and link."
+                  action={<Link to="/app/classes" className="btn btn-secondary btn-sm"><Icon.Plus size={16} /> Add live class</Link>}
                 />
               ) : (
                 <ul className="list">
                   {upcoming.slice(0, 5).map((c) => {
-                    const d = new Date(c.scheduledAtUtc);
-                    const s = classStatus(c);
+                    const d = new Date(c.nextStartUtc!);
                     return (
                       <li key={c.id} className="list-row">
                         <span className="date-tile">
@@ -216,10 +216,10 @@ export function DashboardPage() {
                         <span className="list-main">
                           <strong>{c.title}</strong>
                           <span className="muted small">
-                            {d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · {c.durationMinutes} min · {c.courseTitle}
+                            {c.startTime}–{c.endTime} Italy time · {c.batchName}{c.mentorName ? ` · ${c.mentorName}` : ''}
                           </span>
                         </span>
-                        <span className={`badge badge-dot badge-${CLASS_META[s].tone}`}>{s === 'Live' ? 'Live now' : timeAgo(c.scheduledAtUtc)}</span>
+                        <span className={`badge badge-dot badge-${c.isOpen ? 'red' : 'blue'}`}>{c.isOpen ? 'Live now' : timeAgo(c.nextStartUtc!)}</span>
                       </li>
                     );
                   })}

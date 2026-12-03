@@ -5,6 +5,7 @@ import { Alert, Avatar, PageHeader, Spinner, formatDate, timeAgo } from '../comp
 import { useAuth } from '../hooks/useAuth';
 import { LOGIN_NOTICE_KEY } from '../services/api';
 import { accountApi } from '../services/platformApi';
+import { SystemCheckCard } from '../components/SystemCheckCard';
 import { roleLabel, type User } from '../types';
 import './pages.css';
 import './profile.css';
@@ -63,6 +64,8 @@ export function ProfilePage() {
           <PasswordCard />
         </div>
       </div>
+
+      {me.role === 'SuperAdmin' && <SystemCheckCard defaultEmail={me.email} />}
     </div>
   );
 }

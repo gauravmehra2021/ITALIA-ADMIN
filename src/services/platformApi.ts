@@ -133,6 +133,40 @@ export const s3UploadApi = {
     api.delete<unknown>(`/api/uploads/s3?objectKey=${encodeURIComponent(objectKey)}`),
 };
 
+/** A weekly live class: name + batch + week days + time (Italy time) + its own link. No dates. */
+export type WeekDay = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+export interface DailyClass {
+  id: string;
+  title: string;
+  batchId: string;
+  batchName: string;
+  mentorId?: string | null;
+  mentorName?: string | null;
+  days: WeekDay[];
+  startTime: string;
+  endTime: string;
+  meetingUrl?: string | null;
+  studentCount: number;
+  nextStartUtc?: string | null;
+  nextEndUtc?: string | null;
+  isOpen: boolean;
+}
+export interface SaveDailyClass {
+  title: string;
+  batchId: string;
+  days: WeekDay[];
+  startTime: string;
+  endTime: string;
+  meetingUrl: string;
+}
+
+export const dailyClassesApi = {
+  list: () => api.get<DailyClass[]>('/api/daily-classes'),
+  create: (body: SaveDailyClass) => api.post<DailyClass>('/api/daily-classes', body),
+  update: (id: string, body: SaveDailyClass) => api.put<DailyClass>(`/api/daily-classes/${id}`, body),
+  remove: (id: string) => api.delete<unknown>(`/api/daily-classes/${id}`),
+};
+
 export const classesApi = {
   list: () => api.get<ClassSession[]>('/api/classes'),
   meeting: (id: string) => api.get<ClassSession>(`/api/classes/${id}/meeting`),
@@ -401,4 +435,20 @@ export const accountApi = {
     api.post<{ challengeId: string; newEmail: string; expiresAtUtc: string }>('/api/account/email/request', { newEmail, currentPassword }),
   confirmEmailChange: (challengeId: string, code: string) =>
     api.post<User>('/api/account/email/confirm', { challengeId, code }),
+};
+
+/** Super Admin "System check": is email / are pop-ups working on this server, and why not. */
+export interface EmailAttempt { id: string; atUtc: string; to: string; subject: string; status: 'Queued' | 'Sent' | 'Retrying' | 'Failed' | 'Simulated'; attempt: number; error?: string | null }
+export interface PushAttempt { atUtc: string; userId: string; service: string; status: 'Sent' | 'Gone' | 'Failed'; error?: string | null }
+export interface SystemCheck {
+  email: {
+    on: boolean; whyOff?: string | null; host?: string | null; port: number; user?: string | null; from: string; passwordSet: boolean;
+    lastSentAtUtc?: string | null; lastFailedAtUtc?: string | null; lastError?: string | null; recent: EmailAttempt[];
+  };
+  push: { on: boolean; publicKeyStart?: string | null; subject: string; recent: PushAttempt[] };
+  serverTimeUtc: string;
+}
+export const systemApi = {
+  checks: () => api.get<SystemCheck>('/api/system/checks'),
+  emailTest: (to: string) => api.post<{ sent: boolean; message: string; seconds: number }>('/api/system/email-test', { to }),
 };
